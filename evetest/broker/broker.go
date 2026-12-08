@@ -690,6 +690,7 @@ func (b *broker) BuildImage(
 		eveImage, err = buildNetworkBootImage(ctx, log, buildNetworkBootImageParams{
 			imageDirPath:    imageDirPath,
 			dockerImageName: dockerImageName,
+			firmwareDir:     req.GetLiveImageSource().GetFirmwareDir(),
 			diskSize:        req.DiskBytes,
 			extraDiskBytes:  req.ExtraDiskBytes,
 		})
