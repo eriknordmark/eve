@@ -300,7 +300,7 @@ func createPartitions(d *disk.Disk, resizes []partitionResizeTarget) error {
 func copyFilesystems(d *disk.Disk, resizes []partitionResizeTarget) error {
 	// it depends on the filesystem type:
 	// - squashfs, ext4, unknown: raw data copy
-	// - fat32: use filesystem copy
+	// - fat12, fat16, fat32: use filesystem copy into a new FAT32 filesystem
 	for _, r := range resizes {
 		if r.create {
 			// No source to copy: lay down an empty filesystem in the allocated
@@ -350,8 +350,10 @@ func copyFilesystems(d *disk.Disk, resizes []partitionResizeTarget) error {
 				return fmt.Errorf("verification failed for partition %s: %v", r.original.label, err)
 			}
 			log.Printf("partition %d -> %d: filesystem %v copy verified", r.original.number, r.target.number, fs.Type())
-		case fs.Type() == filesystem.TypeFat32:
-			// create a new filesystem on the new partition
+		case fs.Type() == filesystem.TypeFat32, fs.Type() == filesystem.TypeFat16, fs.Type() == filesystem.TypeFat12:
+			// The target is always FAT32: a FAT12/FAT16 source (the 2 MiB ESP of
+			// pre-5.6.0 installs is FAT12) is converted by copying its files into
+			// a new FAT32 filesystem on the larger partition.
 			newFS, err := d.CreateFilesystem(disk.FilesystemSpec{
 				Partition:   r.target.number,
 				FSType:      filesystem.TypeFat32,
