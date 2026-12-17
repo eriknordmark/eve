@@ -99,6 +99,30 @@ func TestEvaluateMultiDiskAndZFS(t *testing.T) {
 	}
 }
 
+// TestEvaluateCountsResumedCopies runs evaluate with the space need computed
+// from the disk (need -1), so the decision depends on neededBytes.
+func TestEvaluateCountsResumedCopies(t *testing.T) {
+	parts := append(append([]partSpec{}, smallFront...),
+		partSpec{labelESP + "_resized2", 2 * GiB},
+		partSpec{labelIMGA + "_resized2", 10 * GiB},
+		partSpec{labelIMGB + "_resized2", 10 * GiB})
+	path := filepath.Join(t.TempDir(), "boot.img")
+	buildGPTImage(t, path, 26*GiB, parts)
+	rep, err := evaluate(checkParams{
+		disk: path, persistDisk: "/dev/sdb", persistType: "ext4",
+		persistLbl: labelPersist, need: -1, maxFull: 90, sector: testSector,
+	})
+	if err != nil {
+		t.Fatalf("evaluate: %v", err)
+	}
+	if rep.Space.NeededBytes != 2*GiB {
+		t.Errorf("NeededBytes = %d, want %d", rep.Space.NeededBytes, 2*GiB)
+	}
+	if rep.Decision != "grow" {
+		t.Errorf("decision = %q (%s), want \"grow\"", rep.Decision, rep.DecisionReason)
+	}
+}
+
 func TestDecide(t *testing.T) {
 	cases := []struct {
 		name string

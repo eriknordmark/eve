@@ -185,14 +185,22 @@ func LargePartitionsInPlace(parts []Partition) LargeResult {
 	return r
 }
 
+// resumedCopySuffix names the relocated copy a grow creates for its target. The
+// vendored partitionresizer uses the same suffix; a grow adopts a copy found
+// under this name instead of allocating a new one.
+const resumedCopySuffix = "_resized2"
+
 // neededBytes is the free space the conversion requires: for each target
 // partition (ESP-A, IMGA, IMGB, ESP-B) that is absent or smaller than its
-// target, its FULL target size — a grow relocates to a new full-size copy and a
-// create allocates a new partition, so each needs its whole target size of free
-// space; a target already at or above size contributes nothing. This mirrors the
+// target, its FULL target size, unless an interrupted grow left its relocated
+// copy "<name>_resized2" on disk. A grow relocates to a new full-size copy and
+// a create allocates a new partition, so each needs its whole target size of
+// free space. A grow adopts an existing copy by name and allocates nothing for
+// it. A target already at or above size contributes nothing. This mirrors the
 // per-partition diff Apply performs, so the pre-flight and the reconcile agree
 // on what is a no-op. Examples: pre-ESP-B kvm disk => 24 GiB; EVE 17.0 (large
-// ESP/IMG, no ESP-B) => 2 GiB; fully provisioned (four large) => 0.
+// ESP/IMG, no ESP-B) => 2 GiB; fully provisioned (four large) => 0; interrupted
+// grow with ESP-A, IMGA and IMGB copies on disk => 2 GiB (ESP-B).
 func neededBytes(parts []Partition) int64 {
 	targets := []struct {
 		guid string
@@ -205,9 +213,14 @@ func neededBytes(parts []Partition) int64 {
 	}
 	var need int64
 	for _, t := range targets {
-		if p, ok := partByGUID(parts, t.guid); !ok || p.SizeBytes < t.size {
-			need += t.size
+		p, ok := partByGUID(parts, t.guid)
+		if ok && p.SizeBytes >= t.size {
+			continue
 		}
+		if _, copied := partByName(parts, p.Name+resumedCopySuffix); ok && copied {
+			continue
+		}
+		need += t.size
 	}
 	return need
 }

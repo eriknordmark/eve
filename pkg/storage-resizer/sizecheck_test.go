@@ -278,6 +278,16 @@ func TestNeededBytes(t *testing.T) {
 			parts: []partSpec{{labelESP, 2 * GiB}, {labelIMGA, 10 * GiB}, {labelIMGB, 8 * GiB}, {"ESP-B", 2 * GiB}, {labelPersist, 1 * GiB}},
 			want:  10 * GiB,
 		},
+		{
+			name:  "interrupted grow: ESP-A, IMGA, IMGB copies on disk -> only ESP-B",
+			parts: []partSpec{{labelESP, 10 << 20}, {labelIMGA, 300 << 20}, {labelIMGB, 300 << 20}, {labelPersist, 1 * GiB}, {labelESP + "_resized2", 2 * GiB}, {labelIMGA + "_resized2", 10 * GiB}, {labelIMGB + "_resized2", 10 * GiB}},
+			want:  2 * GiB,
+		},
+		{
+			name:  "copy only for ESP-A -> IMGA, IMGB, ESP-B still charged",
+			parts: []partSpec{{labelESP, 10 << 20}, {labelIMGA, 300 << 20}, {labelIMGB, 300 << 20}, {labelPersist, 1 * GiB}, {labelESP + "_resized2", 2 * GiB}},
+			want:  22 * GiB,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
