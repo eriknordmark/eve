@@ -171,7 +171,7 @@ fi
 
 FROM lfedge/eve-fscrypt:7d0dbc6541e794edf2d72e2f513de04a25bf492e AS fscrypt
 FROM lfedge/eve-gpt-tools:11e6e12b9fe61ea4466b5191638652687ac3acc5 AS gpttools
-FROM lfedge/eve-storage-resizer:60d9cb50a75ecf9372012e95c87cd0f644b66f2e AS storage-resizer
+FROM lfedge/eve-storage-resizer:87e1750ffebebbb5fef1a11c6fe7b50ccf6258ed AS storage-resizer
 
 # dhcpcd: Alpine 3.21+ ships a sufficiently up-to-date version (10.x with required IPv6 fixes).
 # No --platform means Docker BuildKit uses the target platform, giving us the correct binary arch.
