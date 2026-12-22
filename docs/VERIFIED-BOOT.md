@@ -52,7 +52,7 @@ firmware --db--> stage-1 GRUB (ESP)
                   gptprio picks IMGA or IMGB
                   --GPG + db--> stage-2 GRUB (EFI/BOOT/BOOTX64.EFI in the rootfs)
                                  rootfs.cfg from its memdisk, /config/grub.cfg overrides
-                                 --GPG + db--> kernel (lockdown, signed modules and kexec)
+                                 --GPG + db--> kernel (lockdown, signed modules)
                                  --GPG-------> ucode.img + verity initrd (failure -> reboot)
 initrd: dm-verity on IMGx, root hash signature checked against db
         --> root=/dev/mapper/eve-root
