@@ -269,6 +269,11 @@ func TestEVEUpgrade(test *testing.T) {
 				matchers.SatisfyPredicate("K3s node is ready", k3sNodeIsReady)))
 		}
 		evetest.Checkpoint("k3s-ready-post-upgrade")
+
+		// The post-boot component update pass holds back domainmgr and
+		// volumemgr, so the app cannot start before it finishes.
+		expectKubeComponentsInstalled(t, device, kubeConvergeTimeout)
+		evetest.Checkpoint("kube-components-ready-post-upgrade")
 	}
 
 	// Verify the app comes back up and is still reachable (under the new EVE
